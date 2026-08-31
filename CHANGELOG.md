@@ -8,6 +8,10 @@ All notable changes to Bonito.jl are documented here. The format is based on [Ke
 
 - `HierarchicalMenu` widget with `HierarchicalMenuItem` and `HierarchicalSubMenu` for nested, collapsible menus. The clicked leaf's value is pushed to `menu.selected_value`. Themed via the `--bonito-widget-*` CSS variables (dark-mode aware) and styleable through the `style` keyword.
 
+### Fixed
+
+- A second websocket for a session whose current page still answers is refused (close code 4001) instead of silently taking the session over. Before, a notebook's static HTML export opened in the same browser as the live notebook — or a duplicated tab — attached to the live session and froze the notebook's plots. Pluto exports (`window.pluto_disable_ui`) no longer try to connect at all.
+
 ## [5.0.0]
 
 The biggest release since the package was renamed from JSServe. Most of the work went into networking, session handling, asset serving and serialization, making communication with the browser substantially faster and more stable. See the [release blog post](https://bonito.sh/dev/v5-release.html) for the full write-up and benchmarks.

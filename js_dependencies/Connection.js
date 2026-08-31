@@ -295,9 +295,16 @@ export function process_message(data) {
                 data.payload.forEach(process_message);
                 break;
             case PingPong:
-                // just getting a ping, nothing to do here :)
                 console.debug("ping");
-                CONNECTION.lastPing = Date.now()
+                CONNECTION.lastPing = Date.now();
+                // A liveness probe from the server: it is deciding whether a
+                // second socket for this session is a reconnect or another page,
+                // and asks the page behind the current socket to answer. Reply
+                // right away. The ordinary echoed heartbeats carry no `probe`
+                // and get no reply, or the two sides would ping-pong forever.
+                if (data.probe) {
+                    send_pingpong();
+                }
                 break;
             case UpdateSession:
                 update_session_dom(data);

@@ -50,3 +50,32 @@
         @test isready(Bonito.root_session(session))
     end
 end
+
+@testset "a second socket for a live session is refused" begin
+    # A page carrying a session id that is already live elsewhere — a notebook's
+    # static HTML export opened next to the notebook, a duplicated tab — must
+    # not take the session over. The server probes the current page and, when
+    # it answers, closes the newcomer with `DUPLICATE_CONNECTION_CODE`;
+    # Websocket.js then stops retrying and the page stays a static snapshot.
+    app = App() do session, request
+        return DOM.div("Duplicate Connection Test"; dataTestId="duplicate-test")
+    end
+    display(edisplay, app)
+    session = app.session[]
+    connected = Bonito.wait_for(timeout=5) do
+        run(edisplay.window, "window.WEBSOCKET && window.WEBSOCKET.isopen()") == true
+    end
+    @test connected == :success
+    code = run(edisplay.window, """
+        new Promise(resolve => {
+            const ws = new WebSocket(window.WEBSOCKET.url);
+            ws.onclose = evt => resolve(evt.code);
+            setTimeout(() => resolve(-1), 5000);
+        })
+    """)
+    @test code == Bonito.DUPLICATE_CONNECTION_CODE
+    # ...and the live page is untouched.
+    @test run(edisplay.window, "window.WEBSOCKET.isopen()") == true
+    @test isopen(Bonito.root_session(session))
+    @test isready(Bonito.root_session(session))
+end
