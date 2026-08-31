@@ -1,3 +1,7 @@
+// Close code the server uses to refuse a socket for a session that already
+// has a live one (`DUPLICATE_CONNECTION_CODE` in websocket-handler.jl).
+const DUPLICATE_SESSION_CLOSE_CODE = 4001;
+
 class Websocket {
     /**
      * @type {WebSocket | undefined}
@@ -178,6 +182,23 @@ class Websocket {
         ws.onclose = function (evt) {
             console.log("closed websocket connection, code:", evt.code);
             console.log(evt);
+            if (evt.code === DUPLICATE_SESSION_CLOSE_CODE) {
+                // The server found this session already live in another page
+                // (this one is a static export of a notebook opened next to the
+                // live notebook, or a duplicated tab). Retrying would only get
+                // refused again; behave as the static snapshot this page is.
+                console.log("Bonito: this session is already live in another page, staying static");
+                if (this_ws.#retry_timeout_id) {
+                    clearTimeout(this_ws.#retry_timeout_id);
+                    this_ws.#retry_timeout_id = null;
+                }
+                this_ws.#is_retrying = false;
+                this_ws.#cleanup_websocket();
+                if (typeof Bonito !== 'undefined' && Bonito.set_no_connection) {
+                    Bonito.set_no_connection();
+                }
+                return;
+            }
             // J2: flip the connection status off "open" the instant the socket
             // dies. Otherwise send_to_julia still believes status === "open",
             // calls send() on the dead socket, ensure_connection() returns

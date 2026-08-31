@@ -11,6 +11,7 @@ All notable changes to Bonito.jl are documented here. The format is based on [Ke
 ### Fixed
 
 - Notebook outputs (Pluto, IJulia) now stand on their own. In parent-session mode only the first displayed output carried the root bootstrap (Bonito library import, connection setup, root `init_session`); any later output rendered without it — on a page reload, in a static HTML export, or after the first cell was re-run and its output replaced — never initialized (`Bonito` undefined, no connection). Every output now repeats the bootstrap, and `Bonito.init_session` ignores the copies once the root is live on the page.
+- A second websocket for a session whose current page still answers is refused (close code 4001) instead of silently taking the session over. Before, a notebook's static HTML export opened in the same browser as the live notebook — or a duplicated tab — attached to the live session and froze the notebook's plots. Pluto exports (`window.pluto_disable_ui`) no longer try to connect at all.
 
 ## [5.0.0]
 

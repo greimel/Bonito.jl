@@ -4173,6 +4173,9 @@ function process_message(data) {
             case PingPong:
                 console.debug("ping");
                 CONNECTION.lastPing = Date.now();
+                if (data.probe) {
+                    send_pingpong();
+                }
                 break;
             case UpdateSession:
                 update_session_dom(data);
